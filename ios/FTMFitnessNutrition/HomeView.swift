@@ -153,7 +153,7 @@ struct HomeView: View {
                 if day.trained {
                     Image(systemName: "checkmark")
                         .font(.system(size: 14, weight: .heavy))
-                        .foregroundStyle(TF.bg)
+                        .foregroundStyle(TF.onAccent)
                 } else {
                     Text("\(day.dayNumber)")
                         .font(.system(size: 14, weight: .bold))
@@ -288,7 +288,7 @@ struct HomeView: View {
         } label: {
             Text(primaryTitle)
                 .font(.system(size: 18, weight: .heavy))
-                .foregroundStyle(TF.bg)
+                .foregroundStyle(TF.onAccent)
                 .frame(maxWidth: .infinity)
                 .frame(height: 60)
                 .background(Capsule().fill(TF.blue))

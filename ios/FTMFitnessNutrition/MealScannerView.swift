@@ -112,7 +112,7 @@ struct MealScannerView: View {
                     .frame(width: 60, height: 60)
                 Image(systemName: "camera.fill")
                     .font(.title3)
-                    .foregroundStyle(TF.bg)
+                    .foregroundStyle(TF.onAccent)
             }
         }
         .buttonStyle(.plain)
@@ -160,7 +160,7 @@ struct MealScannerView: View {
             } label: {
                 Text("Open Settings")
                     .font(.subheadline.weight(.bold))
-                    .foregroundStyle(TF.bg)
+                    .foregroundStyle(TF.onAccent)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
             }
@@ -372,7 +372,7 @@ struct MealScannerView: View {
                                 Text(m.rawValue)
                                     .font(.subheadline.weight(.semibold))
                             }
-                            .foregroundStyle(meal == m ? TF.bg : TF.text)
+                            .foregroundStyle(meal == m ? TF.onAccent : TF.text)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 10)
                             .background(Capsule().fill(meal == m ? TF.blue : TF.input))

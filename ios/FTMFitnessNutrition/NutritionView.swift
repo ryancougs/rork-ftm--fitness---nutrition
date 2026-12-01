@@ -1181,7 +1181,7 @@ struct AddFoodSheet: View {
                                 } label: {
                                     Text(option.label)
                                         .font(.caption.weight(.semibold))
-                                        .foregroundStyle(selectedPortionID == option.id ? TF.bg : TF.text)
+                                        .foregroundStyle(selectedPortionID == option.id ? TF.onAccent : TF.text)
                                         .padding(.horizontal, 12)
                                         .padding(.vertical, 8)
                                         .background {
@@ -1264,7 +1264,7 @@ struct AddFoodSheet: View {
                 Text(m.rawValue)
                     .font(.subheadline.weight(.semibold))
             }
-            .foregroundStyle(meal == m ? TF.bg : TF.text)
+            .foregroundStyle(meal == m ? TF.onAccent : TF.text)
             .padding(.horizontal, 14)
             .padding(.vertical, 10)
             .background {

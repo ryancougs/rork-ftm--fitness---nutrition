@@ -157,7 +157,7 @@ struct FlowChips: View {
                 } label: {
                     Text(option)
                         .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(isOn ? TF.bg : TF.text)
+                        .foregroundStyle(isOn ? TF.onAccent : TF.text)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 9)
                         .background(Capsule().fill(isOn ? TF.blue : TF.input))

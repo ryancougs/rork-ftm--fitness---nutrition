@@ -248,7 +248,7 @@ struct CommunityView: View {
         } label: {
             Text(coachCategoryLabel(cat))
                 .font(.subheadline.weight(.semibold))
-                .foregroundStyle(isSelected ? TF.bg : TF.text)
+                .foregroundStyle(isSelected ? TF.onAccent : TF.text)
                 .padding(.horizontal, 14)
                 .padding(.vertical, 8)
                 .background {

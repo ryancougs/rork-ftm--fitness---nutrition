@@ -182,7 +182,7 @@ struct IntakeView: View {
                         } label: {
                             Text("\(d)")
                                 .font(.title2.weight(.bold))
-                                .foregroundStyle(daysPerWeek == d ? TF.bg : TF.text)
+                                .foregroundStyle(daysPerWeek == d ? TF.onAccent : TF.text)
                                 .frame(width: 56, height: 56)
                                 .background {
                                     if daysPerWeek == d {

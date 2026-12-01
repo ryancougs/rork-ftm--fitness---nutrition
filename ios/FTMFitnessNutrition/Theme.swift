@@ -6,29 +6,34 @@
 import SwiftUI
 
 /// Centralized design tokens for FTMFitnessNutrition.
-/// Near-black canvas (#0B0B0F) with the trans light blue (#5BCEFA) as the
-/// single action color. The trans pink (#F5A9B8) appears only as small
-/// highlights and — together with blue — only in the logo and the one
-/// subtle home-header gradient. Every color in the app resolves here.
+/// Warm light theme (Dec 2026): warm off-white canvas (#F7F5F2), white cards
+/// with a soft shadow, deep navy text (#141A2E) instead of black, and a rich
+/// trans blue (#2A9FD8) as the single action color. Trans pink (#E88AA0)
+/// appears only as small highlights and, with blue, in the home-header wash.
+/// Every color in the app resolves here. The app is locked to light mode in
+/// FTMFitnessNutritionApp so system sheets, menus and nav titles match.
 enum TF {
     // MARK: Surfaces
-    static let bg = Color(red: 0.043, green: 0.043, blue: 0.059)        // #0B0B0F canvas
-    static let card = Color(red: 0.086, green: 0.086, blue: 0.114)      // #16161D elevated card
-    static let input = Color(red: 0.122, green: 0.122, blue: 0.157)     // #1F1F28 fields, chips, rows
-    static let border = Color(red: 0.165, green: 0.165, blue: 0.208)    // #2A2A35 hairlines & strokes
+    static let bg = Color(red: 0.969, green: 0.961, blue: 0.949)        // #F7F5F2 warm canvas
+    static let card = Color.white                                       // #FFFFFF card
+    static let input = Color(red: 0.945, green: 0.933, blue: 0.918)     // #F1EEEA fields, chips, rows
+    static let border = Color(red: 0.914, green: 0.894, blue: 0.867)    // #E9E4DD soft hairlines
+    static let shadow = Color(red: 0.078, green: 0.102, blue: 0.180).opacity(0.06) // navy-tinted card shadow
 
     // MARK: Accents
-    static let blue = Color(red: 0.357, green: 0.808, blue: 0.980)      // #5BCEFA primary action
-    static let pink = Color(red: 0.961, green: 0.663, blue: 0.722)      // #F5A9B8 small highlights only
+    static let blue = Color(red: 0.165, green: 0.624, blue: 0.847)      // #2A9FD8 primary action
+    static let pink = Color(red: 0.910, green: 0.541, blue: 0.627)      // #E88AA0 small highlights only
 
     // MARK: Text
-    static let text = Color.white
-    static let textSecondary = Color(red: 0.627, green: 0.627, blue: 0.690) // #A0A0B0
+    static let text = Color(red: 0.078, green: 0.102, blue: 0.180)      // #141A2E deep navy
+    static let textSecondary = Color(red: 0.420, green: 0.439, blue: 0.522) // #6B7085
+    /// Text/icons placed on a blue or other filled accent.
+    static let onAccent = Color.white
 
-    // MARK: Status
-    static let success = Color(red: 0.290, green: 0.871, blue: 0.502)   // #4ADE80
-    static let warning = Color(red: 0.984, green: 0.749, blue: 0.141)   // #FBBF24
-    static let danger = Color(red: 0.973, green: 0.443, blue: 0.443)    // #F87171
+    // MARK: Status (deepened so they read on white)
+    static let success = Color(red: 0.133, green: 0.647, blue: 0.357)   // #22A55B
+    static let warning = Color(red: 0.898, green: 0.604, blue: 0.043)   // #E59A0B
+    static let danger = Color(red: 0.898, green: 0.282, blue: 0.302)    // #E5484D
 
     // MARK: Semantic aliases
     static let hunger = warning
@@ -39,7 +44,15 @@ enum TF {
 
     /// The single blue+pink gradient — used only on the home header (with the logo).
     static let accentGradient = LinearGradient(
-        colors: [blue.opacity(0.16), pink.opacity(0.09)],
+        colors: [blue.opacity(0.14), pink.opacity(0.12)],
+        startPoint: .topLeading,
+        endPoint: .bottomTrailing
+    )
+
+    /// Solid hero cards (Train, Profile, Community, Check-in): blue into a
+    /// deeper blue, white text on top.
+    static let heroGradient = LinearGradient(
+        colors: [Color(red: 0.200, green: 0.659, blue: 0.886), Color(red: 0.118, green: 0.475, blue: 0.769)], // #33A8E2 -> #1E79C4
         startPoint: .topLeading,
         endPoint: .bottomTrailing
     )

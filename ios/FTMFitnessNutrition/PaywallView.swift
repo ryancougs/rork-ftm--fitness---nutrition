@@ -227,7 +227,7 @@ struct PaywallContentView: View {
                         .background(Capsule().fill(isSelected ? TF.bg.opacity(0.25) : TF.blue.opacity(0.16)))
                 }
             }
-            .foregroundStyle(isSelected ? TF.bg : TF.text)
+            .foregroundStyle(isSelected ? TF.onAccent : TF.text)
             .frame(maxWidth: .infinity)
             .padding(.vertical, 11)
             .background(Capsule().fill(isSelected ? TF.blue : TF.input))
@@ -332,7 +332,7 @@ struct PaywallContentView: View {
         }
         .buttonStyle(.borderedProminent)
         .tint(TF.blue)
-        .foregroundStyle(TF.bg)
+        .foregroundStyle(TF.onAccent)
         .disabled(selectedPackage == nil || isPurchasing)
     }
 

@@ -22,6 +22,7 @@ struct FTMFitnessNutritionApp: App {
                 .environment(app)
                 .environment(store)
                 .tint(TF.blue)
+                .preferredColorScheme(.light)
         }
     }
 }

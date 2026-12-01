@@ -259,6 +259,7 @@ struct TFCard<Content: View>: View {
             .background(
                 RoundedRectangle(cornerRadius: TF.cornerL)
                     .fill(background)
+                    .shadow(color: TF.shadow, radius: 12, y: 4)
             )
             .overlay(
                 RoundedRectangle(cornerRadius: TF.cornerL)
@@ -309,13 +310,10 @@ struct TFHeroBanner: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(
                 RoundedRectangle(cornerRadius: TF.cornerL)
-                    .fill(TF.blue.opacity(0.10))
+                    .fill(TF.heroGradient)
+                    .shadow(color: TF.blue.opacity(0.25), radius: 14, y: 6)
             )
-            .overlay(
-                RoundedRectangle(cornerRadius: TF.cornerL)
-                    .strokeBorder(TF.blue.opacity(0.22), lineWidth: 1)
-            )
-            .foregroundStyle(TF.text)
+            .foregroundStyle(TF.onAccent)
     }
 }
 

@@ -236,7 +236,7 @@ struct PlanBuilderView: View {
                 } label: {
                     Text(symbols[wd - 1])
                         .font(.subheadline.weight(.bold))
-                        .foregroundStyle(isOn ? TF.bg : TF.text)
+                        .foregroundStyle(isOn ? TF.onAccent : TF.text)
                         .frame(maxWidth: .infinity, minHeight: 44)
                         .background(Circle().fill(isOn ? TF.blue : TF.input))
                 }

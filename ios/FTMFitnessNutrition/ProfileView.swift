@@ -82,11 +82,11 @@ struct ProfileView: View {
             HStack(spacing: 16) {
                 ZStack {
                     Circle()
-                        .fill(.white.opacity(0.18))
+                        .fill(.white.opacity(0.22))
                         .frame(width: 60, height: 60)
                     Text(initials)
                         .font(.title2.weight(.bold))
-                        .foregroundStyle(.white)
+                        .foregroundStyle(TF.onAccent)
                 }
                 VStack(alignment: .leading, spacing: 4) {
                     Text(app.profile.name.isEmpty ? "Your name" : app.profile.name)
@@ -109,7 +109,7 @@ struct ProfileView: View {
                     Image(systemName: "pencil")
                         .foregroundStyle(.white)
                         .padding(8)
-                        .background(Circle().fill(.white.opacity(0.18)))
+                        .background(Circle().fill(.white.opacity(0.22)))
                 }
                 .buttonStyle(.plain)
             }
@@ -847,7 +847,7 @@ struct EditProfileSheet: View {
         } label: {
             Text(letter)
                 .font(.footnote.weight(.bold))
-                .foregroundStyle(selected ? TF.bg : TF.text)
+                .foregroundStyle(selected ? TF.onAccent : TF.text)
                 .frame(maxWidth: .infinity)
                 .frame(height: 44)
                 .background(Circle().fill(selected ? TF.blue : TF.input))
@@ -864,7 +864,7 @@ struct EditProfileSheet: View {
         } label: {
             Text("\(d)")
                 .font(.title3.weight(.bold))
-                .foregroundStyle(daysPerWeek == d ? TF.bg : TF.text)
+                .foregroundStyle(daysPerWeek == d ? TF.onAccent : TF.text)
                 .frame(width: 52, height: 52)
                 .background {
                     if daysPerWeek == d {
