@@ -5,7 +5,7 @@
 //  The Premium plan builder's answers: everything about someone's life that
 //  should shape their training. Stored on the phone only. Sent to the
 //  generate-plan function (and from there to the AI) only when the person
-//  taps "Build my plan", after agreeing to the AI disclosure.
+//  taps "Agree and build", under the line that says who gets the answers.
 //
 
 import Foundation

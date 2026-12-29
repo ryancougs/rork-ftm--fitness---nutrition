@@ -409,6 +409,23 @@ final class SupabaseService {
             .execute()
     }
 
+    nonisolated struct TeamRow: Decodable, Sendable {
+        let userId: String
+        enum CodingKeys: String, CodingKey { case userId = "user_id" }
+    }
+
+    /// True for accounts listed in community_team, which may post under names
+    /// like "FTM Team". The server enforces the same rule on every post.
+    func isCommunityTeamMember() async -> Bool {
+        guard let userID = currentUserID else { return false }
+        let rows: [TeamRow]? = try? await client.from("community_team")
+            .select("user_id")
+            .eq("user_id", value: userID)
+            .execute()
+            .value
+        return rows?.isEmpty == false
+    }
+
     func deleteCommunityPost(id: UUID) async throws {
         try await client.from("community_posts")
             .delete()

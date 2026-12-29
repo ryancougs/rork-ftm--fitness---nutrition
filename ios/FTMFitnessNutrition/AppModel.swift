@@ -124,6 +124,12 @@ final class AppModel {
     var coachUpdates: [CoachUpdate] = SampleData.coachUpdates
     var supplements: [Supplement] = SampleData.supplements
 
+    /// Badges and streak bookkeeping, persisted. See Wins.swift.
+    var wins = WinsState()
+
+    /// Congratulations waiting to be shown, oldest first.
+    var celebrations: [Celebration] = []
+
     // Weekly check-ins, persisted.
     var checkIns: [WeeklyCheckIn] = []
 
@@ -386,6 +392,8 @@ final class AppModel {
         profile = UserProfile()
         foodLog.removeAll()
         exerciseLogs.removeAll()
+        wins = WinsState()
+        celebrations.removeAll()
         checkIns.removeAll()
         deleteAllCheckInPhotos()
         personalProgram = nil
@@ -624,12 +632,15 @@ final class AppModel {
 
     func addSet(toExercise id: UUID, weight: Double, reps: Int, on date: Date = Date()) {
         let key = Self.dateKey(date)
+        let before = (records: winsCalculator.records, sessionDone: isTodaySessionDone)
         var dayLogs = exerciseLogs[key] ?? [:]
         var log = dayLogs[id] ?? ExerciseLog(sets: [])
         log.sets.append(LoggedSet(weight: weight, reps: reps))
         dayLogs[id] = log
         exerciseLogs[key] = dayLogs
+        rememberExerciseNames()
         save()
+        celebrateSet(before: before)
     }
 
     func removeSet(_ setId: UUID, fromExercise exerciseId: UUID, on date: Date = Date()) {
@@ -659,6 +670,7 @@ final class AppModel {
         foodLog[key] = list
         recordRecent(food)
         save()
+        checkWins()
     }
 
     /// Change the meal and/or amount of a logged item.
@@ -671,6 +683,7 @@ final class AppModel {
         if let portionLabel { list[idx].portionLabel = portionLabel }
         foodLog[key] = list
         save()
+        checkWins()
     }
 
     /// Puts a deleted item back (undo).
@@ -814,6 +827,7 @@ final class AppModel {
         var recentFoods: [FoodItem]
         var favoriteFoods: [FoodItem]
         var planIntake: PlanIntake? = nil
+        var wins: WinsState? = nil
 
         init(profile: UserProfile, foodLog: [String: [LoggedFood]],
              exerciseLogs: [String: [UUID: ExerciseLog]], checkIns: [WeeklyCheckIn],
@@ -838,6 +852,7 @@ final class AppModel {
             recentFoods = try c.decodeIfPresent([FoodItem].self, forKey: .recentFoods) ?? []
             favoriteFoods = try c.decodeIfPresent([FoodItem].self, forKey: .favoriteFoods) ?? []
             planIntake = try? c.decodeIfPresent(PlanIntake.self, forKey: .planIntake)
+            wins = try? c.decodeIfPresent(WinsState.self, forKey: .wins)
         }
     }
 
@@ -908,6 +923,7 @@ final class AppModel {
                           hasCompletedOnboarding: hasCompletedOnboarding,
                           recentFoods: recentFoods, favoriteFoods: favoriteFoods)
         p.planIntake = planIntake
+        p.wins = wins
         if let data = try? JSONEncoder().encode(p) {
             try? data.write(to: storeURL, options: .atomic)
         }
@@ -947,6 +963,11 @@ final class AppModel {
             || UserDefaults.standard.bool(forKey: "tf.hasCompletedOnboarding")
         self.recentFoods = p.recentFoods
         self.favoriteFoods = p.favoriteFoods
+        if let saved = p.wins {
+            self.wins = saved
+        } else {
+            seedWins()
+        }
         if movedPhotos { save() }
     }
 }

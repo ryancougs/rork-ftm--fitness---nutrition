@@ -126,7 +126,7 @@ struct TrainView: View {
         if let plan = app.personalProgram {
             TFSectionHeader(title: "Your Custom Plan",
                             subtitle: plan.isAIBuilt
-                                ? "Built by AI around your goals, schedule, life and body"
+                                ? "Built around your goals, schedule, life and body"
                                 : "Built around your goal, experience, and schedule")
                 .padding(.top, 8)
             PremiumGate(
@@ -163,8 +163,8 @@ struct TrainView: View {
                 locked: {
                     LockedFeatureCard(
                         icon: "sparkles",
-                        title: "Your AI-built plan",
-                        message: "Answer questions about your goals, schedule, job, sleep, injuries and equipment, and AI builds a program around your life.",
+                        title: "Your custom plan",
+                        message: "Answer questions about your goals, schedule, job, sleep, injuries and equipment, and get a program built around your life.",
                         context: .programs
                     )
                 }
@@ -184,10 +184,10 @@ struct TrainView: View {
     private var buildPlanCard: some View {
         TFCard(background: TF.blue.opacity(0.12)) {
             VStack(alignment: .leading, spacing: 10) {
-                Label("Build your AI plan", systemImage: "sparkles")
+                Label("Build your custom plan", systemImage: "figure.strengthtraining.traditional")
                     .font(.headline.weight(.bold))
                     .foregroundStyle(TF.blue)
-                Text("About 3 minutes of questions about your schedule, job, sleep, injuries, equipment and preferences. Then AI writes a program around all of it. Until then, the starter plan below follows your profile.")
+                Text("About 3 minutes of questions about your schedule, job, sleep, injuries, equipment and preferences. Then you get a program built around all of it. Until then, the starter plan below follows your profile.")
                     .font(.footnote)
                     .foregroundStyle(TF.text)
                 TFButton(title: "Start the plan builder", systemImage: "arrow.right", style: .primary) {

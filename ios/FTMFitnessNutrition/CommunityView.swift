@@ -637,14 +637,14 @@ struct ComposePostSheet: View {
             error = "Please rephrase — this space stays supportive, and that language doesn't fit it. If you think this is a mistake, tell us in Profile > Help & feedback."
             return
         }
-        if Self.isReservedName(name) {
-            error = "That display name is reserved for the FTM team. Pick another name."
-            return
-        }
-
         isPosting = true
         Task { @MainActor in
             defer { isPosting = false }
+            // The FTM team's own accounts can use the reserved names.
+            if Self.isReservedName(name), !(await SupabaseService.shared.isCommunityTeamMember()) {
+                error = "That display name is reserved for the FTM team. Pick another name."
+                return
+            }
             do {
                 try await SupabaseService.shared.createCommunityPost(displayName: name, body: text)
                 dismiss()

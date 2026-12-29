@@ -171,8 +171,8 @@ struct MealScannerView: View {
 
     private var consentView: some View {
         stateView(
-            icon: "sparkles",
-            title: "How AI scanning works",
+            icon: "camera.viewfinder",
+            title: "How meal scanning works",
             message: "Your meal photo is sent to our server and analyzed by an AI model from OpenAI to estimate calories and macros. The photo is used only for this estimate. It isn't saved to your account or used to train AI models. Estimates can be off, so check them before logging."
         ) {
             VStack(spacing: 10) {
@@ -295,7 +295,7 @@ struct MealScannerView: View {
                     bigStat("\(Int(carb.rounded()))", "C g", TF.carbs)
                     bigStat("\(Int(fat.rounded()))", "F g", TF.fat)
                 }
-                Text("AI estimates — tap − to remove anything it got wrong.")
+                Text("These are estimates. Tap − to remove anything that's wrong.")
                     .font(.caption2)
                     .foregroundStyle(TF.textSecondary)
             }

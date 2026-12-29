@@ -2,7 +2,7 @@
 //  PlanBuilderView.swift
 //  FTMFitnessNutrition
 //
-//  Premium: the in-depth plan builder. Seven short steps about the person's
+//  Premium: the in-depth plan builder. Seven short pages about the person's
 //  goals, schedule, life, experience, equipment, body and preferences, then
 //  the AI builds a program around all of it.
 //
@@ -25,7 +25,7 @@ struct PlanBuilderView: View {
 
     @State private var phase: Phase = .questions
     @State private var step = 0
-    private let lastStep = 7
+    private let lastStep = 6
 
     // Answers
     @State private var intake = PlanIntake()
@@ -34,7 +34,6 @@ struct PlanBuilderView: View {
     @State private var lifestyle: Lifestyle = .mostlySitting
     @State private var equipment: EquipmentAccess = .fullGym
     @State private var weekdays: Set<Int> = []
-    @State private var agreedToAI = false
     @State private var loaded = false
 
     var body: some View {
@@ -111,7 +110,7 @@ struct PlanBuilderView: View {
 
     private var stepName: String {
         ["Welcome", "Goals", "Schedule", "Your life", "Experience & equipment",
-         "Body & safety", "Preferences", "Review"][step]
+         "Body & safety", "Preferences"][step]
     }
 
     @ViewBuilder
@@ -123,12 +122,21 @@ struct PlanBuilderView: View {
         case 3: lifeStep
         case 4: experienceStep
         case 5: bodyStep
-        case 6: preferencesStep
-        default: reviewStep
+        default: preferencesStep
         }
     }
 
     private var navBar: some View {
+        VStack(spacing: 10) {
+            if step == lastStep { consentNote }
+            navButtons
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .background(TF.bg)
+    }
+
+    private var navButtons: some View {
         HStack(spacing: 12) {
             if step > 0 {
                 TFButton(title: "Back", systemImage: nil, style: .secondary) {
@@ -143,13 +151,9 @@ struct PlanBuilderView: View {
                     withAnimation { step += 1 }
                 }
             } else {
-                TFButton(title: "Build my plan", systemImage: "sparkles", style: .primary,
-                         disabled: !agreedToAI, action: build)
+                TFButton(title: "Agree and build", systemImage: nil, style: .primary, action: build)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 12)
-        .background(TF.bg)
     }
 
     private var canContinue: Bool {
@@ -163,19 +167,19 @@ struct PlanBuilderView: View {
 
     private var introStep: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Image(systemName: "sparkles")
+            Image(systemName: "figure.strengthtraining.traditional")
                 .font(.system(size: 36))
                 .foregroundStyle(TF.blue)
             Text("A plan built around your actual life")
                 .font(.title.weight(.bold))
                 .foregroundStyle(TF.text)
-            Text("Answer a few questions about your goals, schedule, job, sleep, body and what you like doing. Mason's coaching rules plus AI turn that into a program written for you, not a template.")
+            Text("Answer a few questions about your goals, schedule, job, sleep, body and what you like doing. Mason's coaching rules turn that into a program made for you, not a template.")
                 .font(.subheadline)
                 .foregroundStyle(TF.textSecondary)
             TFCard {
                 VStack(alignment: .leading, spacing: 10) {
                     bullet("clock", "Takes about 3 minutes")
-                    bullet("lock.shield", "Your answers stay on your phone. Personal questions are optional")
+                    bullet("lock.shield", "Personal questions are optional, and your answers are only used to write your plan")
                     bullet("arrow.triangle.2.circlepath", "Rebuild any time your life changes")
                 }
             }
@@ -305,7 +309,7 @@ struct PlanBuilderView: View {
                     Label("Why we ask", systemImage: "heart.text.square")
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(TF.blue)
-                    Text("These answers only make your plan safer, like keeping your chest out of it while you heal. Every question is optional, and they stay on your phone.")
+                    Text("These answers only make your plan safer, like keeping your chest out of it while you heal. Every question is optional, and they're only used to write your plan.")
                         .font(.footnote)
                         .foregroundStyle(TF.text)
                 }
@@ -347,45 +351,26 @@ struct PlanBuilderView: View {
         }
     }
 
-    // MARK: Step 7: Review & consent
+    // MARK: Consent line (last page, right above the button)
 
-    private var reviewStep: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            question("Ready to build")
-            TFCard {
-                VStack(alignment: .leading, spacing: 10) {
-                    summaryRow("Goal", goal.rawValue)
-                    summaryRow("Focus", intake.focusAreas.isEmpty ? "Balanced" : intake.focusAreas.joined(separator: ", "))
-                    summaryRow("Schedule", "\(weekdays.count) days, \(intake.sessionMinutes) min")
-                    summaryRow("Level", experience.rawValue)
-                    summaryRow("Equipment", equipment.rawValue)
-                    if !intake.injuries.isEmpty {
-                        summaryRow("Working around", intake.injuries.joined(separator: ", "))
-                    }
-                }
-            }
-            TFCard(background: TF.input) {
-                VStack(alignment: .leading, spacing: 10) {
-                    Label("How your plan is built", systemImage: "sparkles")
-                        .font(.subheadline.weight(.bold))
-                        .foregroundStyle(TF.text)
-                    Text("Your answers (not your name or email) are sent to our server and to an AI model from OpenAI, which writes your plan using Mason's coaching rules. We don't save your answers on our server, and they aren't used to train AI models.")
-                        .font(.footnote)
-                        .foregroundStyle(TF.textSecondary)
-                    Toggle(isOn: $agreedToAI) {
-                        Text("I agree to send my answers to build my plan")
-                            .font(.footnote.weight(.semibold))
-                            .foregroundStyle(TF.text)
-                    }
-                    .tint(TF.blue)
-                }
-            }
+    /// The answers go to OpenAI to write the plan. Apple (5.1.2(i)) requires
+    /// saying what is sent and to whom, and getting permission first. This
+    /// line plus the "Agree and build" button is that permission, so keep
+    /// them together: don't remove one without the other.
+    private var consentNote: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("To write your plan, your answers and body stats, including any health details, are sent to OpenAI. Never your name or email, and we don't save them on our server.")
+                .font(.caption)
+                .foregroundStyle(TF.textSecondary)
+                .fixedSize(horizontal: false, vertical: true)
             if app.personalProgram?.isAIBuilt == true {
-                Text("This replaces your current AI plan. Sets you already logged stay in your history.")
+                Text("This replaces your current custom plan. Sets you already logged stay in your history.")
                     .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(TF.textSecondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     // MARK: - Building / done / failed
@@ -578,19 +563,6 @@ struct PlanBuilderView: View {
                 .font(.footnote)
                 .foregroundStyle(TF.text)
                 .fixedSize(horizontal: false, vertical: true)
-        }
-    }
-
-    private func summaryRow(_ label: String, _ value: String) -> some View {
-        HStack(alignment: .top) {
-            Text(label)
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .frame(width: 110, alignment: .leading)
-            Text(value)
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(TF.text)
-                .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }

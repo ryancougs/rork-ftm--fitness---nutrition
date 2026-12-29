@@ -342,34 +342,18 @@ struct FoodItem: Identifiable, Codable, Equatable {
             .joined(separator: "|")
     }
 
-    /// Aweighable portion choices for the serving picker. Local listed-serving
-    /// foods only offer the listed serving; per-100g foods also offer grams
-    /// and ounces. Cups/pieces surface as the product's listed serving when
-    /// the source defines one.
-    var portionOptions: [PortionOption] {
-        var options: [PortionOption] = []
-        if let grams = servingGrams, grams > 0 {
-            options.append(PortionOption(id: "listed", label: "Serving (\(Int(grams)) g)", grams: grams))
-        } else if !isPer100g {
-            options.append(PortionOption(id: "listed", label: serving, grams: nil))
+    /// Exact nutrition for a number of listed servings. Uses the per-100 g
+    /// values when the source has them: the whole-number values above are
+    /// rounded per serving, and that error grows when someone logs a big
+    /// weight of a food with a tiny serving.
+    func nutrition(servings: Double) -> (cal: Double, pro: Double, carb: Double, fat: Double) {
+        let hundreds = servings * baseGrams / 100
+        func value(_ per100: Double?, _ perServing: Int) -> Double {
+            per100.map { $0 * hundreds } ?? Double(perServing) * servings
         }
-        if isPer100g {
-            options.append(PortionOption(id: "100g", label: "100 g", grams: 100))
-            options.append(PortionOption(id: "oz", label: "1 oz", grams: 28.35))
-            if options.isEmpty || options.first?.id != "listed" {
-                options.insert(PortionOption(id: "listed", label: serving, grams: servingGrams), at: 0)
-            }
-        }
-        return options
+        return (value(kcalPer100g, calories), value(proteinPer100g, protein),
+                value(carbsPer100g, carbs), value(fatPer100g, fat))
     }
-}
-
-/// One choice in the serving picker: a named unit and its gram weight
-/// (nil for listed servings of local foods, which scale by count only).
-struct PortionOption: Hashable {
-    let id: String
-    let label: String
-    let grams: Double?
 }
 
 enum FoodSource: String, Codable, Equatable {
@@ -386,7 +370,7 @@ enum FoodSource: String, Codable, Equatable {
         case .openFoodFacts: "OFF"
         case .usda: "USDA"
         case .custom: "Custom"
-        case .aiScan: "AI"
+        case .aiScan: "Scan"
         }
     }
 }
@@ -412,7 +396,7 @@ struct LoggedFood: Identifiable, Codable, Equatable {
     var food: FoodItem
     var servings: Double
     var meal: MealType
-    /// Human portion label for weighable entries, e.g. "150 g" or "2 oz".
+    /// Human portion label for weighable entries, e.g. "150 g", "2 oz" or "1 banana".
     var portionLabel: String?
 
     init(id: UUID = UUID(), food: FoodItem, servings: Double, meal: MealType,
@@ -421,10 +405,10 @@ struct LoggedFood: Identifiable, Codable, Equatable {
         self.portionLabel = portionLabel
     }
 
-    var calories: Double { Double(food.calories) * servings }
-    var protein: Double { Double(food.protein) * servings }
-    var carbs: Double { Double(food.carbs) * servings }
-    var fat: Double { Double(food.fat) * servings }
+    var calories: Double { food.nutrition(servings: servings).cal }
+    var protein: Double { food.nutrition(servings: servings).pro }
+    var carbs: Double { food.nutrition(servings: servings).carb }
+    var fat: Double { food.nutrition(servings: servings).fat }
 }
 
 // MARK: - Weekly check-in

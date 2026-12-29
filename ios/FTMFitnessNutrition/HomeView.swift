@@ -11,6 +11,7 @@ import SwiftUI
 struct HomeView: View {
     @Environment(AppModel.self) private var app
     @State private var showingCheckIn = false
+    @State private var showingWins = false
 
     var body: some View {
         NavigationStack {
@@ -23,6 +24,7 @@ struct HomeView: View {
                         sessionRow
                         primaryButton
                     }
+                    winsCard
                     if !app.hasCheckedInThisWeek() {
                         checkInPromptCard
                     } else if let adjustment = app.weeklyAdjustment {
@@ -37,6 +39,7 @@ struct HomeView: View {
             .scrollIndicators(.hidden)
             .background(TF.bg.ignoresSafeArea())
             .toolbar(.hidden, for: .navigationBar)
+            .sheet(isPresented: $showingWins) { WinsView() }
             .sheet(isPresented: $showingCheckIn) {
                 CheckInScreen()
                     .presentationDetents([.large])
@@ -292,6 +295,30 @@ struct HomeView: View {
                 .frame(maxWidth: .infinity)
                 .frame(height: 60)
                 .background(Capsule().fill(TF.blue))
+        }
+        .buttonStyle(.plain)
+    }
+
+    // MARK: Wins (this week at a glance, opens badges and summaries)
+
+    private var winsCard: some View {
+        let summary = app.thisWeekSummary
+        return Button {
+            showingWins = true
+        } label: {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack {
+                    Text("Your wins this week")
+                        .font(.system(size: 17, weight: .bold))
+                        .foregroundStyle(TF.text)
+                    Spacer()
+                    Image(systemName: "chevron.right")
+                        .font(.system(size: 14, weight: .bold))
+                        .foregroundStyle(TF.textSecondary)
+                }
+                WeekStatTiles(summary: summary)
+            }
+            .homeCard()
         }
         .buttonStyle(.plain)
     }
