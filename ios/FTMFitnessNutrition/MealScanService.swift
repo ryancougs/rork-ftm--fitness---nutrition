@@ -78,13 +78,13 @@ struct MealScanService {
         /// which failure they hit ("scan said S503").
         var errorDescription: String? {
             switch self {
-            case .notSignedIn: "Sign in to use AI scanning. (S401)"
+            case .notSignedIn: "Sign in to scan meals. (S401)"
             case .limitReached: "You've used all 3 free scans this week. Go Premium for unlimited scanning."
             case .dailyLimit: "You've hit today's scan limit. It resets tomorrow, and you can still search or add foods by hand. (S429D)"
             case .badResponse: "Couldn't read the scan result. Please try again. (S200)"
             case .noFood: "No food found in that photo. Try again with the whole plate in frame and good light. (S422)"
             case .photoTooLarge: "That photo was too large to send. Please try again. (S400)"
-            case .unavailable: "AI scanning is temporarily unavailable. Please try again later. (S503)"
+            case .unavailable: "Meal scanning is temporarily unavailable. Please try again later. (S503)"
             case .tooManyRequests: "You're scanning quickly. Give it a moment and try again. (S429)"
             case .offline: "No connection. Check your internet and try again. (S0)"
             case .serverError(let code): "Something went wrong on our end. Please try again. (S\(code))"

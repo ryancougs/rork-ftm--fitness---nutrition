@@ -27,7 +27,7 @@ struct AIPlanService {
         var errorDescription: String? {
             switch self {
             case .notSignedIn: "Sign in to build your plan. (P401)"
-            case .notPremium: "AI plans are part of Premium. If you just subscribed, give it a minute and try again. (P403)"
+            case .notPremium: "Custom plans are part of Premium. If you just subscribed, give it a minute and try again. (P403)"
             case .dailyLimit: "You've rebuilt your plan a lot today. Try again tomorrow. (P429D)"
             case .busy: "The plan builder is busy. Give it a minute and try again. (P429)"
             case .unavailable: "Couldn't build your plan right now. Please try again in a few minutes. (P503)"

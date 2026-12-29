@@ -14,6 +14,8 @@ struct MainTabView: View {
     @Environment(AppModel.self) private var app
     @Environment(StoreService.self) private var store
 
+    @State private var showingWeeklySummary = false
+
     var body: some View {
         @Bindable var app = app
         // The tab content and the custom bar are stacked, not overlaid: a
@@ -35,6 +37,21 @@ struct MainTabView: View {
         }
         .background(TF.bg.ignoresSafeArea())
         .tint(TF.blue)
+        .overlay { CelebrationOverlay() }
+        .sheet(isPresented: $showingWeeklySummary) {
+            WeeklySummarySheet()
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+        }
+        // On launch and whenever a new day starts: award anything that
+        // became true overnight, then show last week's summary once.
+        .task(id: app.dayStamp) {
+            app.checkWins()
+            try? await Task.sleep(for: .seconds(1.5))
+            guard !Task.isCancelled, app.celebrations.isEmpty,
+                  !app.showPostOnboardingPaywall, !app.showPlanBuilder else { return }
+            if app.takeWeeklySummaryIfDue() { showingWeeklySummary = true }
+        }
         // Dismissible soft offer right after onboarding completes — shown at
         // most once per session (the store caps unprompted paywalls).
         .sheet(isPresented: $app.showPostOnboardingPaywall) {

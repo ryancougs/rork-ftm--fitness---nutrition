@@ -14,6 +14,7 @@ struct ProfileView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var showingEditProfile = false
     @State private var showingEditTargets = false
+    @State private var showingBodyStats = false
     @State private var showingPrivacy = false
     @State private var showingFeedback = false
     @State private var showingAbout = false
@@ -48,6 +49,11 @@ struct ProfileView: View {
             .navigationTitle("Profile")
             .sheet(isPresented: $showingEditProfile) {
                 EditProfileSheet()
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+            }
+            .sheet(isPresented: $showingBodyStats) {
+                BodyStatsSheet()
                     .presentationDetents([.medium, .large])
                     .presentationDragIndicator(.visible)
             }
@@ -163,6 +169,18 @@ struct ProfileView: View {
 
     @ViewBuilder
     private var statsCard: some View {
+        // The whole card opens the stats editor. They used to be editable
+        // only at the very bottom of Edit profile.
+        Button {
+            showingBodyStats = true
+        } label: {
+            statsCardContent
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint("Opens your body stats to edit")
+    }
+
+    private var statsCardContent: some View {
         TFCard {
             VStack(alignment: .leading, spacing: 12) {
                 HStack {
@@ -170,13 +188,18 @@ struct ProfileView: View {
                         .foregroundStyle(TF.blue)
                     Text("Your stats")
                         .font(.headline.weight(.bold))
+                        .foregroundStyle(TF.text)
+                    Spacer()
+                    Text("Edit")
+                        .font(.caption.weight(.bold))
+                        .foregroundStyle(TF.blue)
                 }
                 HStack(spacing: 10) {
                     statTile("Bodyweight", value: app.profile.bodyweightKg.map { String(format: "%.0f lbs", $0 * 2.20462) } ?? "—")
                     statTile("Height", value: app.profile.heightCm.map { heightLabel(cm: $0) } ?? "—")
                     statTile("Age", value: app.profile.age.map { "\($0)" } ?? "—")
                 }
-                Text("Update these any time — they help refine your targets.")
+                Text("Tap to update any time. They help refine your targets.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -586,7 +609,7 @@ struct PrivacySheet: View {
                     TFCard {
                         VStack(alignment: .leading, spacing: 12) {
                             privacyPoint("person.crop.circle", "What we store",
-                                         "Account email, your profile and weekly check-ins. Meal photos and AI plan answers are sent to OpenAI only to build your estimate or plan, and aren't saved by us.")
+                                         "Account email, your profile and weekly check-ins. Meal photos and plan builder answers are sent to OpenAI only to build your estimate or plan, and aren't saved by us.")
                             privacyPoint("lock.shield", "How it's protected",
                                          "Passwords are hashed. Data is encrypted in transit and at rest. Food logs, workout logs and progress photos stay on your phone.")
                             privacyPoint("trash", "Your control",
@@ -897,6 +920,91 @@ struct EditProfileSheet: View {
                 .foregroundStyle(TF.text)
                 .padding(12)
                 .background(RoundedRectangle(cornerRadius: TF.cornerS).fill(TF.input))
+        }
+    }
+}
+
+// MARK: - Body stats sheet
+
+/// Just weight, height and age, opened by tapping the stats card.
+struct BodyStatsSheet: View {
+    @Environment(AppModel.self) private var app
+    @Environment(\.dismiss) private var dismiss
+
+    @State private var weight: String = ""
+    @State private var feet: String = ""
+    @State private var inches: String = ""
+    @State private var age: String = ""
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: 16) {
+                    field("Bodyweight (lbs)", text: $weight)
+                    HStack(spacing: 10) {
+                        field("Height (ft)", text: $feet)
+                        field("Height (in)", text: $inches)
+                    }
+                    field("Age", text: $age)
+                    Text("Your calorie and macro targets update with these, unless you set your own targets.")
+                        .font(.caption)
+                        .foregroundStyle(TF.textSecondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    TFButton(title: "Save", systemImage: "checkmark", style: .primary, action: save)
+                }
+                .padding(16)
+            }
+            .background(TF.bg.ignoresSafeArea())
+            .scrollDismissesKeyboard(.immediately)
+            .dismissKeyboardOnTap()
+            .keyboardDoneBar()
+            .navigationTitle("Your stats")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Cancel") { dismiss() }.foregroundStyle(TF.blue)
+                }
+            }
+        }
+        .onAppear(perform: load)
+    }
+
+    private func load() {
+        weight = app.profile.bodyweightKg.map { String(format: "%.0f", $0 / 0.453592) } ?? ""
+        if let cm = app.profile.heightCm {
+            // Same rounding as the card, so 5 ft 12 in can't appear.
+            let total = Int((cm / 2.54).rounded())
+            feet = String(total / 12)
+            inches = String(total % 12)
+        }
+        age = app.profile.age.map(String.init) ?? ""
+    }
+
+    private func save() {
+        func number(_ text: String) -> Double? {
+            Double(text.trimmingCharacters(in: .whitespaces).replacingOccurrences(of: ",", with: "."))
+        }
+        app.updateProfile { p in
+            if let lbs = number(weight), lbs > 0 { p.bodyweightKg = (lbs * 0.453592 * 10).rounded() / 10 }
+            if let ft = number(feet), ft > 0 {
+                p.heightCm = ((ft * 30.48 + (number(inches) ?? 0) * 2.54) * 10).rounded() / 10
+            }
+            if let a = number(age), a > 0, a < 130 { p.age = Int(a) }
+        }
+        dismiss()
+    }
+
+    private func field(_ label: String, text: Binding<String>) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(label)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(TF.textSecondary)
+            TextField("", text: text)
+                .keyboardType(.decimalPad)
+                .foregroundStyle(TF.text)
+                .padding(12)
+                .background(RoundedRectangle(cornerRadius: TF.cornerS).fill(TF.input))
+                .accessibilityLabel(label)
         }
     }
 }

@@ -250,3 +250,15 @@ Still open from before:
 - [ ] RevenueCat: both products attached to `premium` entitlement and the default offering
 - [ ] The AI key still ships inside the app (EXPO_PUBLIC_RORK_TOOLKIT_SECRET_KEY in the iOS build config). Ask Rork to remove it from the iOS app, then rotate it
 - [ ] App Store Connect > App Privacy answers
+
+## Dec 29: Ryan's Dec 28 list (needs the migration + a new TestFlight build)
+
+- [x] "Built by AI" wording removed across the app. The privacy policy and the notices before data goes to OpenAI stay (Apple 5.1.2(i))
+- [x] Plan builder is 7 pages. The "How your plan is built" page is gone; one line above "Agree and build" replaces it
+- [x] Long answer chips wrap instead of running off the screen
+- [x] Profile: tap "Your stats" to edit weight, height and age
+- [x] Community: accounts in `community_team` can post under reserved names
+- [x] Food: log by gram, ounce, whole item or cup; same units when editing
+- [x] Wins: streaks, PRs, badges, weekly summary
+- [ ] Ryan: run `backend/migrations/20261229_community_team.sql` in Supabase, then add your account (the command is at the top of that file)
+- [ ] Exercise pictures: need a source we have the rights to

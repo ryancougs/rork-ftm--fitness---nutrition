@@ -89,7 +89,7 @@ export default function Privacy() {
         hours, sleep, stress, other activities, training experience, equipment, injuries,
         preferences, and optional questions about binding, top surgery, and testosterone (each has
         a "Prefer not to say" option). The app asks for your permission before sending anything.
-        When you tap Build my plan, these answers plus your goal, experience level, age, height, and
+        When you tap Agree and build, these answers plus your goal, experience level, age, height, and
         weight are sent to our server and to an AI model from <strong>OpenAI</strong> (through
         Rork) to write your program. Your name and email are not sent. We do not save your answers
         on our server; they stay on your phone so you can edit them and rebuild later. Our providers

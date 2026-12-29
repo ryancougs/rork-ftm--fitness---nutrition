@@ -303,8 +303,8 @@ struct PaywallContentView: View {
 
     private var featureList: [String] {
         [
-            "AI training plan built around your life",
-            "Unlimited AI meal scans",
+            "Custom training plan built around your life",
+            "Unlimited meal scans",
             "Barcode scanner + quick-add macros",
             "Custom calorie & macro goals",
             "30 and 90 day nutrition trends",

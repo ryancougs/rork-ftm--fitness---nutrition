@@ -157,10 +157,11 @@ struct FlowChips: View {
                 } label: {
                     Text(option)
                         .font(.subheadline.weight(.semibold))
+                        .multilineTextAlignment(.leading)
                         .foregroundStyle(isOn ? TF.onAccent : TF.text)
                         .padding(.horizontal, 14)
                         .padding(.vertical, 9)
-                        .background(Capsule().fill(isOn ? TF.blue : TF.input))
+                        .background(RoundedRectangle(cornerRadius: 18).fill(isOn ? TF.blue : TF.input))
                 }
                 .buttonStyle(.plain)
             }
@@ -172,11 +173,19 @@ struct FlowChips: View {
 struct FlowLayout: Layout {
     var spacing: CGFloat = 8
 
+    /// A chip wider than the whole row wraps onto a second line. It used to
+    /// keep its one-line width and run off the edge of the screen.
+    private func fittedSize(_ view: LayoutSubview, maxWidth: CGFloat) -> CGSize {
+        let ideal = view.sizeThatFits(.unspecified)
+        guard ideal.width > maxWidth else { return ideal }
+        return view.sizeThatFits(ProposedViewSize(width: maxWidth, height: nil))
+    }
+
     func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
         let maxWidth = proposal.width ?? .infinity
         var x: CGFloat = 0, y: CGFloat = 0, rowHeight: CGFloat = 0, widest: CGFloat = 0
         for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
+            let size = fittedSize(view, maxWidth: maxWidth)
             if x > 0, x + size.width > maxWidth {
                 y += rowHeight + spacing
                 x = 0
@@ -192,7 +201,7 @@ struct FlowLayout: Layout {
     func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
         var x = bounds.minX, y = bounds.minY, rowHeight: CGFloat = 0
         for view in subviews {
-            let size = view.sizeThatFits(.unspecified)
+            let size = fittedSize(view, maxWidth: bounds.width)
             if x > bounds.minX, x + size.width > bounds.maxX {
                 y += rowHeight + spacing
                 x = bounds.minX

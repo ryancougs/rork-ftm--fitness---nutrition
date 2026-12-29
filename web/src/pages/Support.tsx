@@ -22,8 +22,8 @@ export default function Support() {
 
       <h3>Is FTM free?</h3>
       <p>
-        Yes, the core tracking features are free, including ready-made training plans and 3 AI meal
-        scans a week. FTM Premium adds an AI-built training plan, unlimited scans (a fair-use daily cap applies),
+        Yes, the core tracking features are free, including ready-made training plans and 3 meal
+        scans a week. FTM Premium adds a custom training plan, unlimited scans (a fair-use daily cap applies),
         the barcode scanner, custom goals and 30 and 90 day trends, with a free trial for new members. The price is always
         shown before you pay, and you can cancel any time in your Apple account settings.
       </p>

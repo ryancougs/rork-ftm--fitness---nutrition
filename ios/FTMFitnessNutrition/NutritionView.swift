@@ -15,6 +15,7 @@ struct NutritionView: View {
     @State private var editingItem: LoggedFood? = nil
     @State private var lastDeleted: LoggedFood? = nil
     @State private var showingMealScanner = false
+    @State private var showingWins = false
 
     /// What the Add Food sheet should open with.
     private struct AddFoodRequest: Identifiable {
@@ -77,6 +78,7 @@ struct NutritionView: View {
                 }
             }
         }
+        .sheet(isPresented: $showingWins) { WinsView() }
         .overlay(alignment: .bottom) { undoBar }
         // New day since this screen was last used (the app stayed open
         // overnight): jump back to today. It used to stay on yesterday, so
@@ -144,7 +146,7 @@ struct NutritionView: View {
                     Text("Scan a meal")
                         .font(.subheadline.weight(.bold))
                         .foregroundStyle(TF.text)
-                    Text("Snap your plate, AI fills in calories and macros")
+                    Text("Snap your plate and get the calories and macros")
                         .font(.caption)
                         .foregroundStyle(TF.textSecondary)
                 }
@@ -262,6 +264,8 @@ struct NutritionView: View {
                     }
                     historyBars
                     historyAverages
+                    Divider()
+                    streakRow
                 }
             }
             if !store.isPremium {
@@ -273,6 +277,34 @@ struct NutritionView: View {
                 )
             }
         }
+    }
+
+    /// Tracking streak, opening the badges and weekly summary.
+    private var streakRow: some View {
+        let streak = app.winsCalculator.currentStreak
+        let loggedToday = !app.foods().isEmpty
+        return Button {
+            showingWins = true
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "flame.fill")
+                    .foregroundStyle(streak > 0 ? TF.warning : TF.textSecondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(streak == 0 ? "Start a tracking streak" : "\(streak)-day tracking streak")
+                        .font(.subheadline.weight(.bold))
+                        .foregroundStyle(TF.text)
+                    Text(streak > 0 && !loggedToday ? "Log something today to keep it going" : "See your badges and weekly wins")
+                        .font(.caption)
+                        .foregroundStyle(TF.textSecondary)
+                }
+                Spacer()
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.bold))
+                    .foregroundStyle(TF.textSecondary)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     private struct HistoryDay {
@@ -549,8 +581,8 @@ struct AddFoodSheet: View {
     @State private var hasSearchedRemote: Bool = false
 
     @State private var selectedFood: FoodItem? = nil
-    @State private var selectedPortionID: String = "listed"
-    @State private var quantityText: String = "1"
+    @State private var selectedPortion: PortionOption? = nil
+    @State private var quantity: Double = 1
     @State private var meal: MealType = .breakfast
 
     @State private var showingScanner: Bool = false
@@ -788,12 +820,12 @@ struct AddFoodSheet: View {
     }
 
     private var scanMealSubtitle: String {
-        if store.isPremium { return "Unlimited — AI reads calories & macros from a photo" }
+        if store.isPremium { return "Unlimited. Get calories and macros from a photo" }
         if let remaining = scanRemaining {
             if remaining == 0 { return "Free scans used this week — go unlimited" }
             return "\(remaining) free scan\(remaining == 1 ? "" : "s") left this week"
         }
-        return "3 free scans a week — AI reads the plate for you"
+        return "3 free scans a week. Snap your plate, get the macros"
     }
 
     /// Compact label style shared by the three quick-action buttons.
@@ -1045,8 +1077,11 @@ struct AddFoodSheet: View {
 
     private func select(_ food: FoodItem) {
         selectedFood = food
-        selectedPortionID = food.portionOptions.first?.id ?? "listed"
-        quantityText = "1"
+        // Opens at the listed serving in the most useful unit: 245 g of
+        // yogurt, 1 banana, 2 eggs.
+        let portion = food.portionOptions[0]
+        selectedPortion = portion
+        quantity = portion.listedQuantity
         meal = initialMeal ?? Self.suggestedMeal()
         withAnimation(.easeOut(duration: 0.15)) { mode = .configure }
     }
@@ -1062,38 +1097,8 @@ struct AddFoodSheet: View {
 
     // MARK: Configure serving
 
-    private var selectedPortion: PortionOption? {
-        guard let food = selectedFood else { return nil }
-        return food.portionOptions.first { $0.id == selectedPortionID }
-            ?? food.portionOptions.first
-    }
-
-    private var quantity: Double {
-        let parsed = Double(quantityText.replacingOccurrences(of: ",", with: "."))
-        return max(parsed ?? 1, 0)
-    }
-
-    private var totalGrams: Double? {
-        guard let grams = selectedPortion?.grams else { return nil }
-        return quantity * grams
-    }
-
-    private func portionTotals(_ food: FoodItem) -> (cal: Double, pro: Double, carb: Double, fat: Double) {
-        if food.isPer100g, let grams = totalGrams {
-            let f = grams / 100
-            return (
-                (food.kcalPer100g ?? 0) * f,
-                (food.proteinPer100g ?? 0) * f,
-                (food.carbsPer100g ?? 0) * f,
-                (food.fatPer100g ?? 0) * f
-            )
-        }
-        return (
-            Double(food.calories) * quantity,
-            Double(food.protein) * quantity,
-            Double(food.carbs) * quantity,
-            Double(food.fat) * quantity
-        )
+    private var configuredServings: Double {
+        quantity * (selectedPortion?.servings ?? 1)
     }
 
     @ViewBuilder
@@ -1101,7 +1106,14 @@ struct AddFoodSheet: View {
         ScrollView {
             VStack(spacing: 16) {
                 foodHeader(food)
-                portionCard(food)
+                TFCard {
+                    PortionAmountPicker(
+                        options: food.portionOptions,
+                        selection: Binding(get: { selectedPortion ?? food.portionOptions[0] },
+                                           set: { selectedPortion = $0 }),
+                        quantity: $quantity
+                    )
+                }
                 mealPicker
                 summaryCard(food)
                 TFButton(title: "Add to log", systemImage: "plus.circle.fill", style: .primary,
@@ -1164,79 +1176,6 @@ struct AddFoodSheet: View {
         }
     }
 
-    @ViewBuilder
-    private func portionCard(_ food: FoodItem) -> some View {
-        let options = food.portionOptions
-        TFCard {
-            VStack(alignment: .leading, spacing: 12) {
-                Text("Amount")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(TF.text)
-                if options.count > 1 {
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 8) {
-                            ForEach(options, id: \.self) { option in
-                                Button {
-                                    selectedPortionID = option.id
-                                } label: {
-                                    Text(option.label)
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(selectedPortionID == option.id ? TF.onAccent : TF.text)
-                                        .padding(.horizontal, 12)
-                                        .padding(.vertical, 8)
-                                        .background {
-                                            Capsule().fill(selectedPortionID == option.id ? TF.blue : TF.input)
-                                        }
-                                }
-                                .buttonStyle(.plain)
-                            }
-                        }
-                    }
-                } else if let only = options.first {
-                    Text(only.label)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(TF.textSecondary)
-                }
-                HStack(spacing: 16) {
-                    stepperButton("minus") {
-                        quantityText = formatQuantity(max(quantity - 0.5, 0.5))
-                    }
-                    TextField("1", text: $quantityText)
-                        .keyboardType(.decimalPad)
-                        .multilineTextAlignment(.center)
-                        .font(.title3.weight(.bold))
-                        .foregroundStyle(TF.blue)
-                        .frame(maxWidth: 72)
-                        .padding(.vertical, 8)
-                        .background(RoundedRectangle(cornerRadius: TF.cornerS).fill(TF.input))
-                    stepperButton("plus") {
-                        quantityText = formatQuantity(quantity + 0.5)
-                    }
-                }
-                .frame(maxWidth: .infinity)
-                if let grams = totalGrams {
-                    Text("≈ \(Int(grams.rounded())) g")
-                        .font(.caption)
-                        .foregroundStyle(TF.textSecondary)
-                }
-            }
-            .frame(maxWidth: .infinity)
-        }
-    }
-
-    private func stepperButton(_ systemImage: String, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            Image(systemName: "\(systemImage).circle.fill")
-                .font(.title2)
-                .foregroundStyle(TF.blue)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func formatQuantity(_ value: Double) -> String {
-        value == value.rounded() ? String(Int(value)) : String(format: "%.1f", value)
-    }
-
     private var mealPicker: some View {
         VStack(alignment: .leading, spacing: 8) {
             Text("Meal")
@@ -1276,7 +1215,7 @@ struct AddFoodSheet: View {
 
     @ViewBuilder
     private func summaryCard(_ food: FoodItem) -> some View {
-        let t = portionTotals(food)
+        let t = food.nutrition(servings: configuredServings)
         TFCard {
             VStack(spacing: 10) {
                 Text("This adds")
@@ -1307,36 +1246,9 @@ struct AddFoodSheet: View {
 
     private func addToLog(_ food: FoodItem) {
         guard quantity > 0 else { return }
-        if food.isPer100g, let grams = totalGrams {
-            // A logged item's calories are food.calories × servings, and
-            // food.calories describes one listed serving (servingGrams), or
-            // 100 g when there's no listed serving. Dividing by 100 for every
-            // food logged packaged items with a serving size (most barcode
-            // scans) at the wrong calories, e.g. a 40 g bar came out at 40%.
-            app.addFood(
-                food,
-                servings: grams / food.baseGrams,
-                meal: meal,
-                portionLabel: portionLabel(for: food),
-                on: date
-            )
-        } else {
-            // Log exactly what the "This adds" card shows.
-            app.addFood(food, servings: quantity, meal: meal, on: date)
-        }
+        app.addFood(food, servings: configuredServings, meal: meal,
+                    portionLabel: selectedPortion?.label(quantity: quantity), on: date)
         dismiss()
-    }
-
-    private func portionLabel(for food: FoodItem) -> String? {
-        guard let portion = selectedPortion, portion.grams != nil else { return nil }
-        switch portion.id {
-        case "oz":
-            return "\(formatQuantity(quantity)) oz"
-        case "100g":
-            return "\(Int((totalGrams ?? 0).rounded())) g"
-        default:
-            return nil
-        }
     }
 
     // MARK: Custom food form
@@ -1355,8 +1267,11 @@ struct AddFoodSheet: View {
                             .submitLabel(.next)
                         customField("Brand (optional)", text: $customBrand, placeholder: "House brand")
                             .submitLabel(.next)
-                        customField("Serving name", text: $customServing, placeholder: "1 bowl")
+                        customField("Serving name", text: $customServing, placeholder: "1 bowl (300 g)")
                             .submitLabel(.next)
+                        Text("Add the weight in grams and you can log it by the gram next time.")
+                            .font(.caption)
+                            .foregroundStyle(TF.textSecondary)
                     }
                 }
                 TFCard {
@@ -1505,22 +1420,20 @@ struct EditLoggedFoodSheet: View {
     let date: Date
 
     @State private var meal: MealType = .breakfast
-    @State private var amount: Double = 1
+    @State private var portion: PortionOption
+    @State private var quantity: Double
+    private let options: [PortionOption]
 
-    /// Weighed entries ("150 g") keep their label, so scale them as a
-    /// multiple of the logged portion; others edit servings directly.
-    private var isPortion: Bool { item.portionLabel != nil }
-
-    private var newServings: Double {
-        isPortion ? item.servings * amount : amount
+    init(item: LoggedFood, date: Date) {
+        self.item = item
+        self.date = date
+        options = item.food.portionOptions
+        let start = item.food.portion(for: item)
+        _portion = State(initialValue: start.option)
+        _quantity = State(initialValue: start.quantity)
     }
 
-    /// Weighed entries keep a label that matches the new amount ("300 g"),
-    /// instead of still saying the original portion after scaling.
-    private var newPortionLabel: String? {
-        guard isPortion, amount != 1, item.food.isPer100g else { return nil }
-        return "\(Int((newServings * item.food.baseGrams).rounded())) g"
-    }
+    private var newServings: Double { quantity * portion.servings }
 
     var body: some View {
         NavigationStack {
@@ -1529,22 +1442,13 @@ struct EditLoggedFoodSheet: View {
                     Text(item.food.displayName)
                         .font(.headline.weight(.bold))
                         .foregroundStyle(TF.text)
-                    Text("\(Int((Double(item.food.calories) * newServings).rounded())) kcal · P \(Int((Double(item.food.protein) * newServings).rounded()))g · C \(Int((Double(item.food.carbs) * newServings).rounded()))g · F \(Int((Double(item.food.fat) * newServings).rounded()))g")
+                    let n = item.food.nutrition(servings: newServings)
+                    Text("\(Int(n.cal.rounded())) kcal · P \(Int(n.pro.rounded()))g · C \(Int(n.carb.rounded()))g · F \(Int(n.fat.rounded()))g")
                         .font(.caption)
                         .foregroundStyle(TF.textSecondary)
                 }
 
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(isPortion ? "Amount (× \(item.portionLabel ?? "portion"))" : "Servings (\(item.food.serving))")
-                        .font(.subheadline.weight(.semibold))
-                        .foregroundStyle(TF.text)
-                    Stepper(value: $amount, in: 0.25...20, step: 0.25) {
-                        Text(Self.format(amount))
-                            .font(.title3.weight(.bold))
-                            .foregroundStyle(TF.text)
-                            .monospacedDigit()
-                    }
-                }
+                PortionAmountPicker(options: options, selection: $portion, quantity: $quantity)
 
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Meal")
@@ -1560,14 +1464,15 @@ struct EditLoggedFoodSheet: View {
 
                 Spacer(minLength: 0)
 
-                TFButton(title: "Save", systemImage: "checkmark", style: .primary) {
+                TFButton(title: "Save", systemImage: "checkmark", style: .primary, disabled: quantity <= 0) {
                     app.updateFood(item.id, on: date, servings: newServings, meal: meal,
-                                   portionLabel: newPortionLabel)
+                                   portionLabel: portion.label(quantity: quantity))
                     dismiss()
                 }
             }
             .padding(16)
             .background(TF.bg.ignoresSafeArea())
+            .keyboardDoneBar()
             .navigationTitle("Edit entry")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -1578,11 +1483,6 @@ struct EditLoggedFoodSheet: View {
         }
         .onAppear {
             meal = item.meal
-            amount = isPortion ? 1 : min(max(item.servings, 0.25), 20)
         }
-    }
-
-    private static func format(_ v: Double) -> String {
-        v == v.rounded() ? String(Int(v)) : String(format: "%g", v)
     }
 }
